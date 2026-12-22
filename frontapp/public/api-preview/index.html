@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한국관광공사 국문 관광정보 서비스 GW · API 미리보기</title>
+  <meta name="description" content="공공데이터포털 한국관광공사_국문 관광정보 서비스_GW (KorService2) API 구조, 오퍼레이션, 파라미터, 응답 예시 및 코드 가이드 미리보기 페이지" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="notice-bar" role="status">
+    <div class="container notice-inner">
+      <span class="notice-dot" aria-hidden="true"></span>
+      <p>
+        <strong><code>data.go.kr</code> Swagger 실측 반영</strong> — <code>https://www.data.go.kr/data/15101578/openapi.do</code> 공개 명세 기준 <strong>18개 오퍼레이션</strong>과 파라미터를 반영했습니다. 응답 본문만 <strong>샘플 데이터</strong>로 표시됩니다.
+      </p>
+      <a class="notice-link" href="#chrome-guide">크롬 원격 확인 안내</a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="eyebrow">
+          <span class="badge badge-teal">TourAPI 4.0 · KorService2</span>
+          <span class="badge badge-subtle">18개 오퍼레이션</span>
+          <span class="badge badge-subtle">개발 일 1,000건 (자동승인)</span>
+        </div>
+        <h1>한국관광공사 국문 관광정보 서비스 GW</h1>
+        <p class="subtitle">
+          API 전체 흐름, 요청 파라미터, 응답 JSON 구조와 실제 화면에 어떻게 쓰이는지 한눈에 살펴보는 인터랙티브 미리보기입니다.
+        </p>
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+          <a class="btn btn-sm btn-primary" href="./backend-viewer.html">FastAPI 실시간 데이터 표 뷰어 열기 →</a>
+          <a class="btn btn-sm btn-ghost" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener noreferrer">FastAPI Swagger (/docs)</a>
+        </div>
+      </div>
+
+      <div class="base-url-card">
+        <span class="label">기본 엔드포인트 (Base URL)</span>
+        <div class="base-url-row">
+          <code id="baseUrlText">https://apis.data.go.kr/B551011/KorService2</code>
+          <button type="button" class="btn btn-sm btn-ghost" data-copy-target="baseUrlText">복사</button>
+        </div>
+        <p class="hint">구버전 <code>KorService1</code> 경로와 혼용하지 마세요. 모든 기능명 끝에도 숫자 <code>2</code>가 붙습니다.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <!-- Common Config & Safe Key Strip -->
+    <section class="card config-card" aria-label="공통 요청 설정">
+      <div class="config-head">
+        <div>
+          <h2>공통 요청 설정</h2>
+          <p class="muted">모든 <code>KorService2</code> 호출에 공통으로 들어가는 값입니다. 아래에서 바꾸면 URL과 코드 예제에 즉시 반영됩니다.</p>
+        </div>
+        <span class="security-pill" title="localStorage나 파일에 저장되지 않으며 GitHub에도 올라가지 않습니다.">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path fill="currentColor" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5H6V4.5a2 2 0 1 1 4 0V6Z"/>
+          </svg>
+          키 입력 시 브라우저 메모리에만 유지
+        </span>
+      </div>
+
+      <div class="config-grid">
+        <label class="field field-wide">
+          <span class="field-label">
+            <span>serviceKey <small class="muted">(선택 · 실제 호출 테스트용)</small></span>
+            <span class="key-mode-toggle" role="group" aria-label="인증키 인코딩 유형">
+              <button type="button" class="toggle-chip is-active" data-key-mode="decoding" aria-pressed="true">Decoding 키</button>
+              <button type="button" class="toggle-chip" data-key-mode="encoding" aria-pressed="false">Encoding 키</button>
+            </span>
+          </span>
+          <div class="input-with-action">
+            <input id="serviceKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="비워 두면 샘플 데이터와 YOUR_SERVICE_KEY 플레이스홀더로 표시됩니다" />
+            <button type="button" id="toggleKeyVisibility" class="btn btn-sm btn-ghost">보기</button>
+            <button type="button" id="clearKeyBtn" class="btn btn-sm btn-ghost">지우기</button>
+          </div>
+          <small class="field-help">Decoding 키를 선택하면 URL 생성 시 자동으로 1회 인코딩합니다. 이미 인코딩된 키(<code>%2B</code> 등 포함)는 <strong>Encoding 키</strong>를 선택하세요.</small>
+        </label>
+
+        <label class="field">
+          <span class="field-label">MobileOS <em class="req">필수</em></span>
+          <select id="mobileOsSelect">
+            <option value="ETC" selected>ETC (기타/웹 테스트)</option>
+            <option value="WEB">WEB (웹)</option>
+            <option value="IOS">IOS</option>
+            <option value="AND">AND</option>
+            <option value="WIN">WIN (무장애 API 명세 포함)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">MobileApp <em class="req">필수</em></span>
+          <input id="mobileAppInput" type="text" value="TourPreview" placeholder="서비스명(영문 권장)" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">_type</span>
+          <select id="responseTypeSelect">
+            <option value="json" selected>json (권장)</option>
+            <option value="xml">xml (기본값)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Visual Architecture Flow -->
+    <section class="card flow-card" aria-label="API 호출 흐름">
+      <div class="section-head">
+        <div>
+          <h2>한눈에 보는 호출 흐름</h2>
+          <p class="muted">실제 서비스는 보통 <strong>코드 조회 → 목록·검색 → 상세 조회</strong> 3단계로 연결해 사용합니다. 각 카드를 누르면 해당 API로 바로 이동합니다.</p>
+        </div>
+      </div>
+
+      <div class="flow-grid">
+        <article class="flow-step">
+          <div class="flow-step-head">
+            <span class="step-num">01</span>
+            <div>
+              <h3>코드 조회</h3>
+              <p class="muted">필터 드롭다운 채우기</p>
+            </div>
+          </div>
+          <div class="flow-chips">
+            <button type="button" class="flow-chip" data-jump="areaCode2">areaCode2</button>
+            <button type="button" class="flow-chip" data-jump="ldongCode2">ldongCode2 <small>신규</small></button>
+            <button type="button" class="flow-chip" data-jump="categoryCode2">categoryCode2</button>
+            <button type="button" class="flow-chip" data-jump="lclsSystmCode2">lclsSystmCode2 <small>신규</small></button>
+          </div>
+        </article>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <article class="flow-step">
+          <div class="flow-step-head">
+            <span class="step-num">02</span>
+            <div>
+              <h3>목록 · 검색</h3>
+              <p class="muted"><code>contentid</code> 확보</p>
+            </div>
+          </div>
+          <div class="flow-chips">
+            <button type="button" class="flow-chip" data-jump="areaBasedList2">areaBasedList2</button>
+            <button type="button" class="flow-chip" data-jump="locationBasedList2">locationBasedList2</button>
+            <button type="button" class="flow-chip" data-jump="searchKeyword2">searchKeyword2</button>
+            <button type="button" class="flow-chip" data-jump="searchFestival2">searchFestival2</button>
+            <button type="button" class="flow-chip" data-jump="searchStay2">searchStay2</button>
+            <button type="button" class="flow-chip" data-jump="areaBasedSyncList2">areaBasedSyncList2</button>
+            <button type="button" class="flow-chip" data-jump="barrierFreeList2">barrierFreeList2 <small>신규</small></button>
+          </div>
+        </article>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <article class="flow-step">
+          <div class="flow-step-head">
+            <span class="step-num">03</span>
+            <div>
+              <h3>상세 조회</h3>
+              <p class="muted"><code>contentId</code> + <code>contentTypeId</code> 전달</p>
+            </div>
+          </div>
+          <div class="flow-chips">
+            <button type="button" class="flow-chip" data-jump="detailCommon2">detailCommon2</button>
+            <button type="button" class="flow-chip" data-jump="detailIntro2">detailIntro2</button>
+            <button type="button" class="flow-chip" data-jump="detailInfo2">detailInfo2</button>
+            <button type="button" class="flow-chip" data-jump="detailImage2">detailImage2</button>
+            <button type="button" class="flow-chip" data-jump="detailPetTour2">detailPetTour2</button>
+            <button type="button" class="flow-chip" data-jump="barrierFreeDetail2">barrierFreeDetail2 <small>신규</small></button>
+            <button type="button" class="flow-chip" data-jump="barrierFreeImage2">barrierFreeImage2 <small>신규</small></button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Main Split Explorer -->
+    <section class="explorer-layout" aria-label="오퍼레이션 탐색기">
+      <aside class="card sidebar" aria-label="API 오퍼레이션 목록">
+        <div class="sidebar-head">
+          <h2>오퍼레이션 (18)</h2>
+          <label class="search-wrap">
+            <span class="sr-only">오퍼레이션 검색</span>
+            <input id="endpointSearch" type="search" placeholder="검색 (예: 검색, 축제, pet)  /" />
+          </label>
+        </div>
+        <nav id="endpointList" class="endpoint-nav" aria-label="KorService2 기능 목록"></nav>
+      </aside>
+
+      <div class="card detail-panel" id="detailPanel">
+        <div class="detail-head">
+          <div class="detail-title-group">
+            <div class="detail-badges">
+              <span class="method-badge">GET</span>
+              <span id="detailGroupBadge" class="badge badge-subtle"></span>
+              <span id="detailNewBadge" class="badge badge-coral" hidden>Ver 4.3 신규/개편</span>
+            </div>
+            <h2 id="detailEndpointName" class="mono-title"></h2>
+            <p id="detailKoreanTitle" class="detail-korean-title"></p>
+            <p id="detailDescription" class="detail-desc"></p>
+          </div>
+          <div class="detail-actions">
+            <button type="button" id="runLiveBtn" class="btn btn-primary">실제 호출 테스트</button>
+            <button type="button" id="resetSampleBtn" class="btn btn-ghost">샘플로 보기</button>
+          </div>
+        </div>
+
+        <div id="detailNotes" class="callout-stack" aria-live="polite"></div>
+
+        <!-- Tabs -->
+        <div class="tab-bar" role="tablist" aria-label="API 상세 보기 탭">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="structure">파라미터 · 요청 URL</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="preview">응답 미리보기</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="code">코드 예제</button>
+        </div>
+
+        <!-- Tab 1: Params & URL Builder -->
+        <div class="tab-pane is-active" id="tab-structure" role="tabpanel">
+          <div class="url-box">
+            <div class="url-box-head">
+              <span class="label">생성된 요청 URL</span>
+              <div class="inline-actions">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="includeKeyInCopy" />
+                  복사·코드에 입력한 키 포함
+                </label>
+                <button type="button" class="btn btn-sm btn-ghost" id="copyUrlBtn">URL 복사</button>
+              </div>
+            </div>
+            <pre class="code-box url-preview"><code id="liveUrlCode"></code></pre>
+          </div>
+
+          <div class="params-section">
+            <div class="params-head">
+              <h3>오퍼레이션 파라미터</h3>
+              <button type="button" id="resetParamsBtn" class="btn btn-sm btn-ghost">기본값으로 초기화</button>
+            </div>
+            <div id="paramsForm" class="params-table-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Preview & JSON -->
+        <div class="tab-pane" id="tab-preview" role="tabpanel" hidden>
+          <div class="preview-toolbar">
+            <div class="segmented" role="group" aria-label="응답 보기 방식">
+              <button type="button" class="seg-btn is-active" data-view="visual">화면 미리보기</button>
+              <button type="button" class="seg-btn" data-view="json">JSON 구조</button>
+              <button type="button" class="seg-btn" data-view="schema">응답 계층</button>
+            </div>
+            <span id="responseStatusPill" class="status-pill status-sample">샘플 데이터 표시 중</span>
+          </div>
+
+          <div id="liveErrorBanner" class="callout callout-error" hidden></div>
+
+          <div id="visualPreviewContainer" class="preview-stage"></div>
+
+          <div id="jsonPreviewContainer" class="json-stage" hidden>
+            <div class="json-head">
+              <span class="label">응답 본문</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="copyJsonBtn">JSON 복사</button>
+            </div>
+            <pre class="code-box json-code"><code id="jsonCodeOutput"></code></pre>
+          </div>
+
+          <div id="schemaPreviewContainer" class="schema-stage" hidden>
+            <div class="schema-tree">
+              <div class="schema-node root">
+                <code>response</code>
+                <span class="muted">최상위 래퍼 객체</span>
+              </div>
+              <div class="schema-children">
+                <div class="schema-node">
+                  <code>header</code>
+                  <span class="muted">처리 결과 메타정보</span>
+                  <div class="schema-leaf-list">
+                    <div><code>resultCode</code> — <span>정상 응답은 <code>"0000"</code></span></div>
+                    <div><code>resultMsg</code> — <span>예: <code>"OK"</code></span></div>
+                  </div>
+                </div>
+                <div class="schema-node">
+                  <code>body</code>
+                  <span class="muted">실제 데이터 + 페이지네이션</span>
+                  <div class="schema-leaf-list">
+                    <div><code>items.item</code> — <span>결과 배열 (결과 0건일 때 <code>items</code>가 <code>""</code> 빈 문자열로 올 수 있어 방어 코드 필수)</span></div>
+                    <div><code>numOfRows</code> — <span>요청한 페이지당 건수</span></div>
+                    <div><code>pageNo</code> — <span>현재 페이지 번호</span></div>
+                    <div><code>totalCount</code> — <span>조건에 맞는 전체 건수</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="key-fields-wrap">
+              <h3>이 오퍼레이션의 주요 응답 필드</h3>
+              <div id="responseFieldsTable"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Code Snippets -->
+        <div class="tab-pane" id="tab-code" role="tabpanel" hidden>
+          <div class="code-toolbar">
+            <div class="segmented" role="group" aria-label="코드 언어 선택">
+              <button type="button" class="seg-btn is-active" data-lang="curl">cURL</button>
+              <button type="button" class="seg-btn" data-lang="js">JavaScript (fetch)</button>
+              <button type="button" class="seg-btn" data-lang="python">Python (requests)</button>
+              <button type="button" class="seg-btn" data-lang="proxy">보안 프록시 구조</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="copySnippetBtn">코드 복사</button>
+          </div>
+          <pre class="code-box snippet-box"><code id="codeSnippetOutput"></code></pre>
+          <p id="codeSnippetTip" class="muted snippet-tip"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reference Cheat Sheet -->
+    <section class="ref-grid" aria-label="참고 표 및 주의사항">
+      <article class="card">
+        <h2><code>contentTypeId</code> 관광 타입 코드 (8종)</h2>
+        <p class="muted">목록 필터나 <code>detailIntro2</code>·<code>detailInfo2</code> 호출 시 타입에 따라 응답 항목이 달라집니다.</p>
+        <div id="contentTypeTable" class="mini-table-wrap"></div>
+      </article>
+
+      <article class="card">
+        <h2>자주 막히는 에러 · 실전 체크리스트</h2>
+        <div id="gotchaList" class="gotcha-list"></div>
+      </article>
+    </section>
+
+    <!-- Chrome Remote & Next Step Section -->
+    <section class="card chrome-card" id="chrome-guide">
+      <div class="section-head">
+        <div>
+          <h2><code>data.go.kr</code> 실측 확인 요약 &amp; 내 계정에서 챙길 항목</h2>
+          <p class="muted">공공데이터포털 공식 페이지(<code>15101578</code>)에서 확인한 운영 정보와 활용신청 직후 체크리스트입니다.</p>
+        </div>
+      </div>
+      <ol class="check-steps">
+        <li><strong>트래픽 · 심의 · 갱신 주기</strong>: 업데이트 주기 <em>실시간</em>, 이용허락범위 <em>제한 없음</em>, 개발계정 <strong>일 1,000건(자동승인)</strong>이며 운영계정은 활용사례 등록 후 심의승인으로 증량할 수 있습니다.</li>
+        <li><strong>활용신청 및 참고문서 확인</strong>: 로그인한 마이페이지 → 오픈API → 활용신청 현황에서 승인 상태와 인증키를 확인하세요. 공식 매뉴얼(<code>개방데이터_활용매뉴얼(국문).zip</code>)도 상세 페이지 참고문서에서 받을 수 있습니다.</li>
+        <li><strong>인증키 안전 보관</strong>: 실제 <code>serviceKey</code>는 코드·GitHub(<code>101010</code>)에 직접 넣지 말고, 로컬 <code>.env</code> 파일(<code>.gitignore</code>에 추가)과 서버 프록시에서만 읽도록 연결합니다.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        데이터 출처 안내: <a href="https://www.data.go.kr/" target="_blank" rel="noopener noreferrer">공공데이터포털(data.go.kr)</a> · 한국관광공사 국문 관광정보 서비스 GW (<code>KorService2</code>) 공개 명세 기반 미리보기
+      </p>
+      <p class="muted">본 페이지의 샘플 응답 데이터는 구조 이해를 위한 예시이며, 실제 관광 정보·운영 시간·이미지는 인증키로 호출한 원본 API 응답을 기준으로 사용하세요.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FastAPI 백엔드 실시간 데이터 표 뷰어</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .top-nav-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .viewer-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+      align-items: end;
+    }
+    .board-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+      margin-top: 14px;
+    }
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      resize: vertical;
+      min-height: 82px;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--teal);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(15, 110, 120, 0.14);
+    }
+    .detail-drawer {
+      margin-top: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .detail-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .inline-form input {
+      width: auto;
+      min-width: 130px;
+      flex: 1;
+    }
+    @media (max-width: 980px) {
+      .board-split {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="eyebrow">
+          <span class="badge badge-teal">FastAPI Live Viewer</span>
+          <span class="badge badge-subtle">SQLite + TourAPI BFF</span>
+        </div>
+        <h1>백엔드 실시간 응답 데이터 표 뷰어</h1>
+        <p class="subtitle">
+          실행 중인 FastAPI 서버(<code>/api/v1</code>)를 직접 호출해 관광정보 BFF, 일일 쿼터, 익명 게시판 데이터를 표로 확인합니다.
+        </p>
+        <div class="top-nav-row">
+          <a class="btn btn-sm btn-ghost" href="./index.html">← API 명세 미리보기</a>
+          <a class="btn btn-sm btn-ghost" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener noreferrer">FastAPI Swagger (/docs)</a>
+        </div>
+      </div>
+
+      <div class="base-url-card">
+        <span class="label">연결된 FastAPI 서버 주소</span>
+        <div class="input-with-action">
+          <input id="apiBaseInput" type="text" value="http://127.0.0.1:8000" aria-label="FastAPI 서버 주소" />
+          <button type="button" id="refreshAllBtn" class="btn btn-sm btn-primary">새로고침</button>
+        </div>
+        <p class="hint">로컬 실행: <code>cd backend &amp;&amp; .venv/bin/uvicorn app.main:app --reload</code></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <!-- 1. Health & Daily Quota Table -->
+    <section class="card" aria-label="서버 상태 및 일일 쿼터">
+      <div class="config-head">
+        <div>
+          <h2>1. 서버 상태 · TourAPI 일일 호출량 (<code>GET /api/v1/health</code>)</h2>
+          <p class="muted"><code>api_usage_daily</code> 테이블의 오늘(KST) 호출량과 `.env` 인증키 설정 여부를 바로 확인합니다.</p>
+        </div>
+        <span id="healthStatusBadge" class="status-pill status-loading">연결 확인 중...</span>
+      </div>
+      <div id="healthTableWrap" class="mini-table-wrap"></div>
+      <div id="keyMissingBanner" class="callout callout-warn" style="margin-top: 12px" hidden>
+        <strong>터미널 없이 바로 키 등록하기 (로컬 전용):</strong>
+        크롬 <code>data.go.kr</code> 상세 화면에서 <strong>일반 인증키 (Decoding)</strong>를 복사한 뒤 아래 칸에 붙여넣고 저장하세요.
+        로컬 <code>.env</code>(Git 제외)에 저장되고 서버 재시작 없이 즉시 반영됩니다.
+        <form id="saveKeyForm" class="inline-form" style="margin-top: 10px">
+          <input id="devKeyInput" type="password" autocomplete="off" spellcheck="false" minlength="20" maxlength="250" required placeholder="일반 인증키(Decoding) 붙여넣기 (Cmd + V)" />
+          <button type="button" id="toggleDevKeyBtn" class="btn btn-sm btn-ghost">보기</button>
+          <button type="submit" class="btn btn-sm btn-primary">.env에 저장하고 바로 적용</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. TourAPI BFF Live Table -->
+    <section class="card" aria-label="관광지 BFF 실시간 표">
+      <div class="config-head">
+        <div>
+          <h2>2. 관광지 백엔드 데이터 표 (<code>GET /api/v1/regions</code> · <code>/places</code> · <code>/places/{id}</code>)</h2>
+          <p class="muted">FastAPI가 TourAPI 원본을 정제·캐싱하고 로컬 <code>postCount</code>를 결합해 내려주는 실제 응답 표입니다.</p>
+        </div>
+        <span id="tourMetaPill" class="status-pill status-sample">조회 대기 중</span>
+      </div>
+
+      <div class="viewer-controls">
+        <label class="field">
+          <span class="field-label">법정동 시도코드 (regnCd)</span>
+          <input id="tourRegnInput" type="text" value="11" placeholder="예: 11 (서울)" />
+        </label>
+        <label class="field">
+          <span class="field-label">관광타입 (contentTypeId)</span>
+          <select id="tourTypeSelect">
+            <option value="">전체</option>
+            <option value="12" selected>12 · 관광지</option>
+            <option value="14">14 · 문화시설</option>
+            <option value="15">15 · 축제공연행사</option>
+            <option value="25">25 · 여행코스</option>
+            <option value="28">28 · 레포츠</option>
+            <option value="32">32 · 숙박</option>
+            <option value="38">38 · 쇼핑</option>
+            <option value="39">39 · 음식점</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">키워드 (q · 입력 시 searchKeyword2)</span>
+          <input id="tourKeywordInput" type="text" placeholder="예: 경복궁 (비우면 지역조회)" />
+        </label>
+        <label class="field">
+          <span class="field-label">정렬 (sort)</span>
+          <select id="tourSortSelect">
+            <option value="title" selected>제목순 (A)</option>
+            <option value="modified">수정일순 (C)</option>
+            <option value="created">생성일순 (D)</option>
+            <option value="title_img">제목순·이미지필수 (O)</option>
+          </select>
+        </label>
+        <div class="inline-actions">
+          <button type="button" id="fetchPlacesBtn" class="btn btn-primary">관광지 표 조회</button>
+          <button type="button" id="fetchRegionsBtn" class="btn btn-ghost">지역코드 표</button>
+        </div>
+      </div>
+
+      <div id="tourErrorBanner" class="callout callout-error" hidden></div>
+      <div id="tourTableWrap" class="mini-table-wrap"></div>
+
+      <div id="placeDetailDrawer" class="detail-drawer" hidden>
+        <div class="detail-drawer-head">
+          <h3 id="placeDetailTitle">관광지 통합 상세</h3>
+          <button type="button" id="closePlaceDetailBtn" class="btn btn-sm btn-ghost">닫기</button>
+        </div>
+        <div id="placeDetailBody"></div>
+      </div>
+    </section>
+
+    <!-- 3. Anonymous Board Live Table + CRUD -->
+    <section class="card" aria-label="익명 게시판 실시간 표">
+      <div class="config-head">
+        <div>
+          <h2>3. 익명 게시판 실시간 데이터 표 (<code>/api/v1/posts</code> · <code>/comments</code> · <code>/reports</code>)</h2>
+          <p class="muted">SQLite DB에 실제로 저장·조회되는 익명 게시글, 댓글, 신고 데이터를 표로 바로 테스트할 수 있습니다.</p>
+        </div>
+        <span id="boardCountPill" class="status-pill status-live">0건</span>
+      </div>
+
+      <div class="viewer-controls">
+        <label class="field">
+          <span class="field-label">카테고리</span>
+          <select id="boardCatFilter">
+            <option value="">전체</option>
+            <option value="free">자유 (free)</option>
+            <option value="review">방문 후기 (review)</option>
+            <option value="qna">질문 (qna)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">관광지 contentId 필터</span>
+          <input id="boardContentIdFilter" type="text" placeholder="예: 126508" />
+        </label>
+        <label class="field">
+          <span class="field-label">검색어</span>
+          <input id="boardQueryFilter" type="text" placeholder="제목·본문·장소명" />
+        </label>
+        <label class="field">
+          <span class="field-label">정렬</span>
+          <select id="boardSortFilter">
+            <option value="latest">최신순</option>
+            <option value="views">조회순</option>
+            <option value="comments">댓글순</option>
+          </select>
+        </label>
+        <button type="button" id="fetchPostsBtn" class="btn btn-ghost">게시판 조회</button>
+      </div>
+
+      <div class="board-split">
+        <div>
+          <div id="postsTableWrap" class="mini-table-wrap"></div>
+
+          <div id="postDetailDrawer" class="detail-drawer" hidden>
+            <div class="detail-drawer-head">
+              <h3 id="postDetailHeading">게시글 상세</h3>
+              <div class="inline-actions">
+                <button type="button" id="reportPostBtn" class="btn btn-sm btn-ghost">신고</button>
+                <button type="button" id="closePostDetailBtn" class="btn btn-sm btn-ghost">닫기</button>
+              </div>
+            </div>
+            <div id="postDetailContent"></div>
+          </div>
+        </div>
+
+        <form id="createPostForm" class="detail-drawer form-stack" style="margin-top: 0">
+          <h3>새 익명 게시글 작성 (실제 DB 저장)</h3>
+          <div class="form-row-2">
+            <label class="field">
+              <span class="field-label">카테고리</span>
+              <select id="postCatInput">
+                <option value="review">방문 후기 (review)</option>
+                <option value="free">자유 (free)</option>
+                <option value="qna">질문 (qna)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">닉네임 (비우면 익명)</span>
+              <input id="postNicknameInput" type="text" maxlength="20" placeholder="익명" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="field">
+              <span class="field-label">수정·삭제 비밀번호 <em class="req">필수</em></span>
+              <input id="postPasswordInput" type="password" minlength="4" maxlength="32" required placeholder="4자 이상" />
+            </label>
+            <label class="field">
+              <span class="field-label">연결 관광지 contentId (선택)</span>
+              <input id="postContentIdInput" type="text" placeholder="예: 126508" />
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">연결 장소명 스냅샷 (선택)</span>
+            <input id="postPlaceTitleInput" type="text" maxlength="120" placeholder="예: 경복궁" />
+          </label>
+          <label class="field">
+            <span class="field-label">제목 <em class="req">필수</em></span>
+            <input id="postTitleInput" type="text" minlength="2" maxlength="100" required placeholder="제목 (2~100자)" />
+          </label>
+          <label class="field">
+            <span class="field-label">본문 <em class="req">필수</em></span>
+            <textarea id="postBodyInput" minlength="5" maxlength="5000" required placeholder="본문 (5자 이상)"></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary">익명 게시글 저장</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./backend-viewer.js"></script>
+</body>
+</html>
