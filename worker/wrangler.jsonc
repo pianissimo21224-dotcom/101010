@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tour-board-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "c408f6cb6298469aa691f163f2d87cef"
+    }
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://yjktviekrakuztvbrmkr.supabase.co",
+    "TOUR_API_BASE_URL": "https://apis.data.go.kr/B551011/KorService2",
+    "TOUR_API_KEY_ENCODED": "false",
+    "TOUR_API_MOBILE_OS": "ETC",
+    "TOUR_API_MOBILE_APP": "TourBoardApp",
+    "TOUR_API_TIMEOUT_MS": "8000",
+    "TOUR_API_DAILY_LIMIT": "1000",
+    "TOUR_API_SOFT_LIMIT": "900",
+    "REPORT_BLIND_THRESHOLD": "5",
+    "ALLOWED_ORIGINS": "https://tour-board-frontapp.pages.dev,http://127.0.0.1:5173,http://localhost:5173"
+  }
+}
